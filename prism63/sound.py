@@ -18,6 +18,8 @@ def main():
 
     if args.scene == "supernova":
         from .supernova_score import compose
+    elif args.scene == "blackhole":
+        from .blackhole_score import compose
     else:
         from .fire_score import compose
     mix = compose()

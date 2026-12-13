@@ -8,7 +8,7 @@ in vec2 coord;
 flat in float seed;
 out vec4 frag;
 void main(){
-#ifndef SUPERNOVA
+#ifndef SPACE_SCENE
     if(xyz.y<0.)discard;
 #endif
     if(kind==7){frag=tint*(1.-smoothstep(.19,.576,length(gl_PointCoord-.5)));return;}

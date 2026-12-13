@@ -9,7 +9,12 @@ void main(){
     float lat=stem?fract(rnd.y+.125*t):acos(rnd.y*2.-1.)/pi;
     vec2 st=vec2(rnd.x+rollT*.233,lat);
     if(!stem)st.y+=.029*sin(5.*t+17.*rnd.x);
+#ifdef BLACKHOLE
+    vec3 p=gridPoint(st,r.z<.15);
+    if(r.z>.827)p=vec3(tail(.8*rnd.x,rnd,0.)*(cam*slope),.04);
+#else
     vec3 p=gridPoint(st,stem);
+#endif
     p+=warp(p*.57)*.46*scaleF;
     float ext=smoothstep(.853,1.,r.x);
     if(kind==36)ext*=.36;

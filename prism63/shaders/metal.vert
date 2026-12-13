@@ -1,5 +1,11 @@
 #include surface.glsl
-#ifdef SUPERNOVA
+#ifdef BLACKHOLE
+vec3 surface(vec2 st,bool stem){
+    vec3 p=gridPoint(st,stem);
+    float k=kind==54?.085:kind==34?.036:.006;
+    return p+radius*k*warp(p*2.+t*.26);
+}
+#elif defined(SPACE_SCENE)
 vec3 surface(vec2 st,bool stem){
     float a=2.*pi*st.x+.037*t;
     float b=pi*(st.y-.5);

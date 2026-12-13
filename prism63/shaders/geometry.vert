@@ -4,11 +4,15 @@ void main(){
     xyz=vec3(0);seed=0.;coord=vec2(0.);bar=vec3(0.);tint=vec4(1);
     bar[id%3]=1.;
     if(kind==7){
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
         vec3 r=numbers(id),v=numbers(id+1975095);
         vec3 p=gridPoint(vec2(r.x,asin(2.*r.y-1.)/pi+.5),false);
         p=p*(.83+.24*r.z)+warp(p*1.2)*scaleF*.51;
+#ifdef BLACKHOLE
+        if(v.x<.18)p=vec3(tail(.84*r.x,r,.0)*(cam*slope),.12);
+#else
         if(v.x<.24)p*=.38+.54*v.y;
+#endif
         if(v.x>.88)p=radius*vec3(cos(r.x*2.*pi)*1.426,.02*(r.y-.5),sin(r.x*2.*pi)*1.42);
         if(v.x>.88){p.yz=rot(.316)*p.yz;p.xy=rot(tilt())*p.xy;}
         float k=fb(p*.61)+.24*p.y/radius;
@@ -59,13 +63,15 @@ void main(){
     }else if(kind==13){
         // Cubes share one lattice in world space, using the same density test as the smoke.
         int block=id/36,face=id%36/6,axis=face/2;
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
         vec3 grid=vec3(block%62-31,block/3844-25,block/62%62-31);
 #else
         vec3 grid=vec3(block%62-31,block/3844,block/62%62-31);
 #endif
         mat2 axes=rot(.47+t*.047);
-#ifdef SUPERNOVA
+#ifdef BLACKHOLE
+        float side=.107*radius;
+#elif defined(SPACE_SCENE)
         float side=.048*radius;
 #else
         float side=.369;

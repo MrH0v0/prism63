@@ -38,11 +38,19 @@ def check(scene="fire"):
             b["t"] > a["t"] and b["H"] > a["H"] and b["R"] > a["R"]
             for a, b in zip(log[18:], log[19:])
         )
-    else:
+    elif scene == "supernova":
         assert all(row["blast"] == (i >= 72) for i, row in enumerate(log))
         assert log[40]["R"] > 20 * log[70]["R"]
         assert all(b["R"] > a["R"] for a, b in zip(log[72:588], log[73:589]))
         assert log[618]["R"] > log[680]["R"]
+    elif scene == "blackhole":
+        assert all(b["starA"] > a["starA"] for a, b in zip(log, log[1:]))
+        # Projected orbit and shadow use the same zoom during the last turn.
+        before, after = log[end], log[600]
+        assert before["orbitR"] > before["R"] / (before["cam"] * before["slope"])
+        assert after["orbitR"] < after["R"] / (after["cam"] * after["slope"])
+        assert after["starSize"] < before["starSize"] / 4
+    if scene != "fire":
         assert all(row["sec"] == (i + 0.5) / FPS for i, row in enumerate(log))
     cap = cv2.VideoCapture(str(video))
     assert cap.isOpened(), (
@@ -54,11 +62,12 @@ def check(scene="fire"):
         for k, first in timeline.FIRST.items()
         if k != "light"
     }
-    picks[45 if scene == "fire" else 33] = "light"
+    picks[{"fire": 45, "supernova": 33, "blackhole": 47}[scene]] = "light"
     ticks, reprise, samples = [], [], []
     sheet = Image.new("RGB", (7 * 368 + 12, 9 * 224 + 12), "#0c0e12")
     draw = ImageDraw.Draw(sheet)
     label = face("mono", 19)
+    levels = []
     prev = None
     for i in range(COUNT):
         ok, img = cap.read()
@@ -67,10 +76,9 @@ def check(scene="fire"):
         fp = fingerprint(img)
         if 18 < i < 700:
             assert not np.array_equal(fp, prev), f"Duplicate at {i}"
+        levels.append(cv2.cvtColor(fp, cv2.COLOR_BGR2GRAY).mean())
         if 18 <= i < 700:
-            assert cv2.cvtColor(fp, cv2.COLOR_BGR2GRAY).mean() >= 1, (
-                f"Dark frame at {i}"
-            )
+            assert levels[-1] >= 1, f"Dark frame at {i}"
         if start <= i < end:
             reprise.append(fp)
         if i in picks:
@@ -100,6 +108,9 @@ def check(scene="fire"):
     assert np.allclose(np.arange(COUNT) * 1000.0 / FPS, ticks, atol=0.1), (
         "Frame timestamps drifted"
     )
+    if scene == "blackhole":
+        assert levels[599] > 2 * levels[615], "Missing capture flash"
+        assert levels[672] > 5 and levels[-1] < 0.1, "Missing final fade"
     assert len(samples) == 63
     stack = np.stack(samples)
     closest = min(
@@ -144,7 +155,13 @@ def check(scene="fire"):
     rms = np.sqrt((audio[:n].reshape(-1, 480, 2) ** 2).mean(axis=(1, 2)))
     if scene == "fire":
         assert rms[2700:2704].mean() > 3 * rms[2697:2700].mean()
-    else:
+    elif scene == "blackhole":
+        # The last pass peaks at 25 s, drops out, then opens into a quiet coda.
+        hit = rms[2500:2510].mean()
+        rest = rms[2532:2579].mean()
+        assert hit > 0.1 and hit > 12.6 * rest, "Missing impact or dropout at capture"
+        assert rms[2620:2670].mean() > 2 * rest and rms[-1] < 0.001, "Missing coda"
+    elif scene == "supernova":
         # Verify the initial flash and final return to the stellar remnant.
         for frame in (72, 588):
             pos = frame * 48000 // FPS

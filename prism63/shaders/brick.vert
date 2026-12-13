@@ -1,9 +1,13 @@
 #include surface.glsl
 void main(){
     int id=gl_VertexID,block=id/36,face=id%36/6,axis=face/2;
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
     ivec3 grid=ivec3(block%53-26,block/2809-20,block/53%53-26);
+#ifdef BLACKHOLE
+    vec3 size=radius*vec3(.131,.104,.112);
+#else
     vec3 size=radius*vec3(.107,.061,.062);
+#endif
 #else
     ivec3 grid=ivec3(block%53-26,block/2809,block/53%53-26);
     vec3 size=vec3(.78,.339,.39);
@@ -11,7 +15,12 @@ void main(){
     mat2 turn=rot(.575+.073*t);
     vec3 p=(vec3(grid)+vec3(.5*float(grid.y%2),.5,0.))*size;
     p.xz=turn*p.xz;
-    if(length(p.xz)>radius*1.24||shadeD(p)>.002){
+#ifdef BLACKHOLE
+    const float extent=3.4;
+#else
+    const float extent=1.24;
+#endif
+    if(length(p.xz)>radius*extent||shadeD(p)>.002){
         gl_Position=vec4(-10.,0.,0.,1.);return;
     }
     coord=vec2(corners[id%6]);

@@ -112,8 +112,8 @@ def interior(room, u):
 
 
 class Relay:
-    def __init__(self, w, quality, *, supernova=False):
-        self.supernova = supernova
+    def __init__(self, w, quality, *, scene="fire"):
+        self.scene = scene
         self.w = w
         self.h = h = w // 2
         self.q = quality
@@ -149,6 +149,8 @@ class Relay:
                 texs, c.depth_renderbuffer((w, h)) if depth else None
             )
 
+        if scene == "blackhole":
+            fbo("gas")
         fbo("world", 2)
         fbo("sea")
         fbo("post", dtype="f1")
@@ -165,10 +167,13 @@ class Relay:
 
     def shader(self, name):
         source = read(name)
-        if self.supernova:
+        if self.scene != "fire":
             # Compile each material once per renderer, with the scene fixed at compile time.
             version, body = source.split("\n", 1)
-            source = version + "\n#define SUPERNOVA\n" + body
+            defines = "#define SPACE_SCENE\n"
+            if self.scene == "blackhole":
+                defines += "#define BLACKHOLE\n"
+            source = version + "\n" + defines + body
         return source
 
     def call(self, name, target, u, nverts=3, mode=gl.TRIANGLES, **textures):

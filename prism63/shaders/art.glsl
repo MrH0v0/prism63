@@ -16,13 +16,15 @@ vec2 screen=(uv-.5)*factor;
 float pixel=1./res.y;
 float ratio=log2(res.y/1060.);
 float lengthR=R/(cam*slope);
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
 float ground=-1.33;
 #else
 float ground=base.y-.027;
 #endif
 float angle=atan(fromHead.y,fromHead.x);
-#ifdef SUPERNOVA
+#ifdef BLACKHOLE
+float ringD=length(fromBase)-lengthR;
+#elif defined(SPACE_SCENE)
 float ringD=length(fromBase)-lengthR*1.21;
 #else
 float ringD=length(fromBase)-shock*1.28/cam/slope;
@@ -39,7 +41,7 @@ float lum(vec2 p){return sat(log(1.+L(p,2.).r)*.72);}
 float slopeNoise(float a){
     return f2(vec2(a,.2))-.5;
 }
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
 float mountains(vec2 p,int j){return -2.;}
 float hill(vec2 p,int j){return 0.;}
 float cityHeight(float x){return -3.;}
@@ -79,8 +81,11 @@ float ellipse(vec2 p,float h,float w,float ht,float width){
     return thin((d-1.)*ht,width);
 }
 float aureole(vec2 p){
+#ifdef BLACKHOLE
+    return 0.;
+#else
     float start=smoothstep(2.1,3.86,t);
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
     float w=lengthR*1.42;
     p=rot(-.265-.057*sin(.27*t))*p;
 #else
@@ -88,9 +93,10 @@ float aureole(vec2 p){
 #endif
     float ht=w*(.12+.135*smoothstep(3.,10.,t));
     return start*ellipse(p,lengthR*(.035+.078*smoothstep(6.,12.,t)),w,ht,.0024);
+#endif
 }
 float groundGrid(vec2 p,float warp){
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
     return 0.;
 #else
     float d=horizon-p.y;

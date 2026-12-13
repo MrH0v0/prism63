@@ -1,4 +1,4 @@
 interface:
   display_name: "Prism 63 · 万相"
-  short_description: "用 63 种画法演绎火云和超新星，比较同帧风格或导出带原声的连续镜头"
-  default_prompt: "用 $prism63 做一支 29.5 秒的超新星短片，63 种画法接续，保留配乐和最后的星云余辉。"
+  short_description: "用 63 种画法演绎黑洞吞噬恒星、超新星和火云，可比较同帧风格或剪辑带原声的镜头"
+  default_prompt: "用 $prism63 做一支 29.5 秒的黑洞吞噬恒星短片，63 种画法连续切换，让配乐跟随星核绕行，在吞没时收住。"

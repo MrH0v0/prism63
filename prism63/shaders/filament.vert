@@ -1,6 +1,17 @@
 #include surface.glsl
 uniform float clock;
-#ifdef SUPERNOVA
+#ifdef BLACKHOLE
+vec3 position(float u,vec3 A,vec3 C){
+    if(C.x<.24){
+        float f=clamp((.73*u+.24*A.y),.0,1.);
+        return vec3(tail(f,C,.0)*(cam*slope),0.);
+    }
+    float a=A.x+.29*u*(.43+C.y)+.029*t;
+    vec3 x=gridPoint(vec2(a,A.y+.062*sin(u*8.+A.z*6.+sec)),C.y<.2);
+    if(kind==32)x*=.91+pow(u,2.)*.4;
+    return x+radius*.06*warp(x*.61+A.z);
+}
+#elif defined(SPACE_SCENE)
 vec3 position(float u,vec3 A,vec3 B){
     if(kind==32){
         vec3 p=gridPoint(vec2(A.x,asin(2.*A.y-1.)/pi+.5),false);

@@ -1,6 +1,6 @@
 #version 430
 #include common.glsl
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
 #include supernova/matter.glsl
 #else
 #include fire.glsl
@@ -19,7 +19,10 @@ uvec3 jumble(uvec3 v){
     return v;
 }
 vec3 numbers(int id){return vec3(jumble(uvec3(id,id+3277,id-453)))*(1./4294967296.);}
-#ifdef SUPERNOVA
+#ifdef BLACKHOLE
+#include blackhole/universe.glsl
+#include blackhole/geometry.glsl
+#elif defined(SPACE_SCENE)
 float rollT=.5*sin(t*.624)+.26*t;
 float openCap=.0;
 float scaleF=.28*radius;

@@ -65,17 +65,46 @@ class Prism(base.Relay):
             raise ValueError("Width must be a multiple of four, at least 128.")
         if not 0 < q <= 1:
             raise ValueError("Quality must be in (0, 1].")
-        super().__init__(w, q, supernova=scene == "supernova")
+        super().__init__(w, q, scene=scene)
         self.typeface = atlas(self.c)
         a = self.c.texture((w, self.h), 4, dtype="f1")
         a.repeat_x = a.repeat_y = False
         self.bufs["finish"] = self.c.framebuffer([a])
 
-        if self.supernova:
+        if scene == "blackhole":
+            from .rays import geodesics
+
+            # A smaller step requests a denser angular lookup, capped at 2x.
+            rows = round(1280 * self.timeline.DEFAULT_QUALITY / max(q, 0.275))
+            paths = geodesics(h=rows)
+            self.bend = self.c.texture(
+                (paths.shape[1], rows), 2, paths.tobytes(), dtype="f4"
+            )
+            self.bend.repeat_x = self.bend.repeat_y = False
+
+        if scene != "fire":
             self.call(
                 "supernova/sky", "sea", dict(self.timeline.scene(0), res=(w, self.h))
             )
             self.tex("sea").build_mipmaps()
+
+    def accretion(self, u):
+        # Draw the star's streams once for the lensed scene and its final grade.
+        self.bufs["gas"].clear()
+        if u["sec"] < 25.07:
+            self.c.enable(gl.BLEND)
+            self.c.blend_func = gl.ONE, gl.ONE
+            self.call("blackhole/stream", "gas", u, 6 * 128 * 1880)
+            self.c.disable(gl.BLEND)
+        self.tex("gas").build_mipmaps()
+        self.call(
+            "blackhole/space",
+            "world",
+            u,
+            sky=self.tex("sea"),
+            stream=self.tex("gas"),
+            bending=self.bend,
+        )
 
     def physical(self, style, u):
         self.bufs["geo"].clear()
@@ -106,13 +135,15 @@ class Prism(base.Relay):
         if override is not None and override not in PASSES[1:]:
             raise ValueError(f"Unknown style: {override}")
         if offset is None:
-            offset = 0.5 if self.supernova else 0.33
+            offset = 0.33 if self.scene == "fire" else 0.5
         u = self.timeline.scene(i, offset)
         name = override or PASSES[u["kind"]]
         u.update(
             kind=PASSES.index(name), res=(self.w, self.h), aspect=2.0, quality=self.q
         )
-        if self.supernova:
+        if self.scene == "blackhole":
+            self.accretion(u)
+        elif self.scene == "supernova":
             # The world ray spans at most 3.39 units in 512 steps.
             u["quality"] = max(0.007, 0.03 * self.q) if name == "light" else 0.030
             self.call("supernova/nova", "world", u, sky=self.tex("sea"))
@@ -123,7 +154,7 @@ class Prism(base.Relay):
                 self.tex("world", n).build_mipmaps()
         g = dict(lightMap=self.tex("world"), field=self.tex("world", 1))
         target = "finish"
-        if self.supernova and name == "light":
+        if self.scene == "supernova" and name == "light":
             self.bufs["geo"].clear()
             self.c.enable(gl.BLEND)
             self.c.blend_func = gl.ONE, gl.ONE
@@ -131,7 +162,7 @@ class Prism(base.Relay):
             self.call("supernova/traces", "geo", u, 6 * count)
             self.c.disable(gl.BLEND)
             self.tex("geo").build_mipmaps()
-        elif name == "light":
+        elif self.scene == "fire" and name == "light":
             room = self.tex("wet")
             if u["aperture"] > 0.0:
                 if self.room is None:
@@ -144,8 +175,8 @@ class Prism(base.Relay):
                 self.call("lightning", "finish", u, photograph=self.tex("post"), **g)
             else:
                 target = "post"
-        else:
-            if name == "plot" and not self.supernova:
+        elif name != "light":
+            if name == "plot" and self.scene == "fire":
                 self.eq.write(base.eq_layer(self.c, u))
                 self.eq.build_mipmaps()
             if name == "ink":
@@ -188,7 +219,7 @@ class Prism(base.Relay):
                     **g,
                 )
             self.tex("art").build_mipmaps()
-            if not self.supernova:
+            if self.scene == "fire":
                 self.call(
                     "finish",
                     "finish",
@@ -196,22 +227,31 @@ class Prism(base.Relay):
                     plate=self.tex("art"),
                     field=self.tex("world", 1),
                 )
-        if self.supernova:
-            self.call(
-                "supernova/film",
-                "finish",
-                u,
-                rays=self.tex("geo"),
-                scene=self.tex("world"),
-                artwork=self.tex("art" if name != "light" else "world"),
-                sky=self.tex("sea"),
-            )
+        if self.scene != "fire":
+            plate = self.tex("world" if name == "light" else "art")
+            maps = dict(scene=self.tex("world"), artwork=plate, sky=self.tex("sea"))
+            if self.scene == "blackhole":
+                self.call(
+                    "blackhole/grade", "finish", u, stream=self.tex("gas"), **maps
+                )
+            else:
+                self.call("supernova/film", "finish", u, rays=self.tex("geo"), **maps)
         pix = self.bufs[target].read(components=4, alignment=4)
         p = np.frombuffer(pix, dtype=np.uint8).reshape(self.h, self.w, 4)
         return p if raw else np.ascontiguousarray(p[::-1, :, :3][:, :, ::-1])
 
     def sample(self, i):
-        if self.supernova:
+        if self.scene == "blackhole":
+            if self.timeline.cue(i)[0] == "light":
+                return cv2.addWeighted(
+                    self.frame(i, 0.373, raw=True),
+                    0.5,
+                    self.frame(i, 0.627, raw=True),
+                    0.5,
+                    0,
+                )
+            return self.frame(i, raw=True)
+        if self.scene == "supernova":
             if 46 <= i < 69 or 74 <= i < 90:
                 return cv2.addWeighted(
                     self.frame(i, 0.34, raw=True),
@@ -263,7 +303,7 @@ class Prism(base.Relay):
             "-c:v",
             "libx264",
             "-threads",
-            "6" if self.supernova else "8",
+            "8" if self.scene == "fire" else "6",
             "-preset",
             "medium",
             "-crf",

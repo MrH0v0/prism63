@@ -14,7 +14,7 @@ bool tri(vec2 p,vec2 a,vec2 b,vec2 c){
     return all(greaterThanEqual(side,vec3(0.)))||all(lessThanEqual(side,vec3(0.)));
 }
 void main(){
-#ifndef SUPERNOVA
+#ifndef SPACE_SCENE
     if(xyz.y<-.08)discard;
 #endif
     vec2 p=coord;

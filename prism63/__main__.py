@@ -41,7 +41,7 @@ def main():
         "--quality",
         type=float,
         default=None,
-        help="Ray step multiplier (0, 1], smaller is finer (fire: 0.79, supernova: 0.55)",
+        help="Ray step multiplier (0, 1], smaller is finer (fire: 0.79, supernova/blackhole: 0.55)",
     )
     ap.add_argument(
         "--override",

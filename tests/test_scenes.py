@@ -11,7 +11,8 @@ from prism63.cues import COUNT, FPS, PASSES
 class SceneTests(unittest.TestCase):
     def test_scene_selection(self):
         self.assertIs(timeline_for(), timeline_for("fire"))
-        self.assertNotEqual(timeline_for().WORK, timeline_for("supernova").WORK)
+        self.assertEqual(set(SCENES), {"fire", "supernova", "blackhole"})
+        self.assertEqual(len({timeline_for(s).WORK for s in SCENES}), len(SCENES))
         with self.assertRaises(ValueError):
             timeline_for("missing")
 
@@ -49,6 +50,44 @@ class SceneTests(unittest.TestCase):
                 rows = [line.split() for line in output.splitlines()]
                 self.assertEqual([(r[0], int(r[1])) for r in rows], list(first.items()))
                 self.assertEqual({r[0]: r[3] for r in rows}, tl.LABELS)
+
+    def test_blackhole_cuts_and_camera(self):
+        tl = timeline_for("blackhole")
+        self.assertEqual(tl.LABELS["light"], "引力透镜")
+        self.assertEqual(
+            tl.WORK / tl.TITLE, timeline_for().WORK / "blackhole/blackhole.mp4"
+        )
+        self.assertEqual(tl.cue(96), ("ink", 96, 120))
+        self.assertEqual(tl.REPRISE_START, 540)
+        self.assertEqual(tl.cue(564), ("light", 564, COUNT))
+        self.assertEqual(sum(d for _, _, d in tl.CUTS), COUNT)
+        frames = [tl.scene(i) for i in range(COUNT)]
+        self.assertTrue(
+            all(b["starA"] > a["starA"] for a, b in zip(frames, frames[1:]))
+        )
+
+        # The stream passes inside the apparent shadow on the last orbit.
+        def separation(frame):
+            return frame["orbitR"] * frame["cam"] * frame["slope"] / frame["R"]
+
+        self.assertGreater(separation(frames[564]), 1)
+        self.assertLess(separation(frames[600]), 1)
+        self.assertLess(frames[600]["starSize"], frames[564]["starSize"] / 4)
+        self.assertAlmostEqual(tl.scene(600, 0)["sec"], 25.0)
+
+    def test_ray_table_distinguishes_capture_and_escape(self):
+        import numpy as np
+
+        from prism63.rays import geodesics
+
+        table = geodesics(w=64, h=256)
+        self.assertEqual(table.shape, (256, 64, 2))
+        self.assertTrue(np.isfinite(table).all())
+        np.testing.assert_array_equal(table[0, :, 0], 0)
+        np.testing.assert_array_equal(table[-1, :32, 0], 1)
+        np.testing.assert_array_equal(table[-1, 32:, 0], 0)
+        self.assertGreater(table[-1, 32, 1], table[-1, -1, 1])
+        self.assertGreater(table[-1, -1, 1], 0)
 
     def test_supernova_cuts_and_camera(self):
         tl = timeline_for("supernova")

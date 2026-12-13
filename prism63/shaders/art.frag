@@ -44,7 +44,7 @@ vec3 geom(){
         vec3 pen=kind==19?vec3(.58,.69,.81):vec3(.035,.268,.35);
         c+=pen*(.165*grating(grid)+.091*grating(4.*grid)+.54*groundGrid(uv,1.));
         c+=ice*.18*thin(uv.y-horizon,.00086);
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
         float shell=abs(length(fromBase)-lengthR*1.21);
 #else
         float shell=abs(length(fromBase)-shock*1.28/cam/slope);
@@ -68,7 +68,7 @@ float letter(int code,vec2 p){
     return textureLod(glyphs,tc,max(.0,1.79-ratio)).r;
 }
 vec3 asciiArt(bool green){
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
     vec2 tiles=green?vec2(190.,64.):vec2(196.,64.);
 #else
     vec2 tiles=green?vec2(190.,64.):vec2(222.,74.);
@@ -89,7 +89,7 @@ vec3 asciiArt(bool green){
     float volume=.29+.71*sat(.4*sin(11.*g.z)+1.3*flame+.2);
     float flow=f2(mid*vec2(24.,12.)-vec2(0.,sec*1.47));
     float f=pow(sat(-.055+g.z*.84+1.07*(g.y-.7)+.56*(seed-.5)+1.27*(flow-.5)),1.54);
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
     float w=sat(a*(.47+.63*f)+g.w*.37);
     float shell=abs(rad-lengthR*1.21);
 #else
@@ -113,7 +113,9 @@ vec3 asciiArt(bool green){
     vec3 col=vec3(.0,.011,.013)+pen*value*sat(1.79*val)+w*vec3(.015,.094,.053);
     if(!green){
         vec2 v=(uv-vec2(.046,.871))*vec2(113.,37.);
-#ifdef SUPERNOVA
+#ifdef BLACKHOLE
+        int title[15]=int[15](62,32,76,65,83,84,32,79,82,66,73,84,47,54,51);
+#elif defined(SPACE_SCENE)
         int title[15]=int[15](62,32,83,85,80,69,82,78,79,86,65,32,47,54,51);
 #else
         int title[15]=int[15](62,32,71,80,84,45,54,46,51,32,65,83,84,82,65);
@@ -246,7 +248,7 @@ vec3 cel(){
     c=mix(c,vec3(1.,.949,.638),aureole(fromHead)*.938);
     return c;
 }
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
 vec3 plot(){
     vec3 c=vec3(.012,.026,.057)+grating(screen*16.)*vec3(.013,.051,.079);
     vec2 p=rot(-.265-.057*sin(.27*t))*fromHead/lengthR;

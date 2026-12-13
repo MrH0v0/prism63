@@ -35,7 +35,13 @@ vec3 props(){
         c+=.24*ice*groundGrid(uv,1.);
     }else if(kind==38){
         c=mix(vec3(.057,.428,.441),vec3(.941,.821,.584),sat(.61*hazy+.45*(flick-.29)));
-        float sun=length((uv-vec2(.783,.676))*factor);
+        // Keep the cranes' painted sun off screen in Last Orbit.
+#ifdef BLACKHOLE
+        const vec2 sunCenter=vec2(-1.,2.);
+#else
+        const vec2 sunCenter=vec2(.783,.676);
+#endif
+        float sun=length((uv-sunCenter)*factor);
         c=mix(c,vec3(.927,.194,.083),smoothstep(.129,.127,sun));
         c+=vec3(.464,.202,.077)*thin(sun-.145,.0013);
         c=hills(c,vec3(.136,.388,.367));
@@ -72,7 +78,7 @@ vec3 luminous(){
     vec3 c=col*(flick*1.8)+.34*night()*ice;
     vec3 threads=textureLod(meshMap,uv,0.).rgb;
     vec3 soft=textureLod(meshMap,uv,3.7+ratio).rgb;
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
     float gain=kind==32?1.58:.612;
     c+=1.-exp(-gain*(threads+.19*soft));
 #else

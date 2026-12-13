@@ -4,7 +4,7 @@ uniform sampler2D field,prev;
 void main(){
     vec2 q=view(uv)*cam;
     q.y+=eye-altitude;
-#ifdef SUPERNOVA
+#ifdef SPACE_SCENE
     vec2 velocity=(vec2(0.,.013)+.84*normalize(q+vec2(.0001))+.24*vec2(q.x*.48,-q.y*.67));
 #else
     vec2 velocity=(vec2(0.,.76)+.39*normalize(q+vec2(.0001))+.24*vec2(q.x*.48,-q.y*.67));
