@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prism 63 · 万相"
+  short_description: "用 63 种画法对比同一帧、编排连续镜头，并导出带配乐的影片"
+  default_prompt: "用 $prism63 把第 510 帧画成水墨、光丝和纸鹤，再从第 240 帧起按这个顺序做一段 3 秒的配乐短片。"

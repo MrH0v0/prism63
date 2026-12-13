@@ -2,7 +2,7 @@
 
 一朵火云从海面升起。镜头一直在走，画面先变成字符雨，又散作纸鹤、油彩、光丝和熔岩。到第 22.5 秒，连续 24 帧，每帧换一种画法。
 
-**One continuous shot, 63 visual styles.** Python and GLSL drive a shared scene, an animated room and a synthesized stereo score. [English quick start](#english-quick-start) · [63 种画法总览](docs/atlas.jpg)
+**One continuous shot, 63 visual styles.** Python and GLSL drive a shared scene, an animated room and a synthesized stereo score. [English quick start](#english-quick-start) · [63 种画法总览](docs/atlas.jpg) · [Codex Skill](.agents/skills/prism63/SKILL.md)
 
 ![第 510 帧的六种画法，体积火云、水墨、光丝、木版画、纸鹤和日蚀](docs/looks.jpg)
 
@@ -24,6 +24,23 @@ python -m prism63 510 --override silk --width 960
 
 ```sh
 python -m prism63 ink stars oil mercury lanterns
+```
+
+## 用 Codex 编排镜头
+
+仓库里有一份 [`$prism63` Skill](.agents/skills/prism63/)。在仓库根目录执行过 `python -m pip install .` 后，用 Codex 打开这个项目，试试这句话。
+
+> 用 $prism63 把第 510 帧分别画成水墨、光丝和纸鹤，放在同一张图里。再从第 240 帧开始，用水墨 1 秒、光丝半秒、纸鹤 1 秒半做一条有原声的短片。镜头一直往前走。
+
+想在其他项目中使用，可以把 [.agents/skills/prism63](.agents/skills/prism63/) 整个目录复制到个人技能目录下的 `prism63/`，或在 Codex 中输入以下安装请求。Skill 单独安装后仍需要在渲染用的 Python 环境中安装引擎。
+
+> 用 $skill-installer 安装 https://github.com/MrH0v0/prism63/tree/main/.agents/skills/prism63
+
+也可以直接运行配套脚本。第二条命令按帧数切换画法，共 72 帧。加上 `--score` 会截取原配乐中对应的 3 秒，省略它则导出无声视频。
+
+```sh
+python .agents/skills/prism63/scripts/compose.py compare ink silk cranes --frame 510 -o looks.png
+python .agents/skills/prism63/scripts/compose.py clip ink:24 silk:12 cranes:36 --start 240 --score -o cut.mp4
 ```
 
 ## 导出影片
@@ -78,6 +95,8 @@ for style in ["light", "ink", "silk", "woodcut", "cranes", "eclipse"]:
 - 全部场景、动画和配乐在本地生成。无需模型服务、API 密钥、录屏、音效采样包或预渲染视频。公开示例在室内镜头结束，屏幕使用 Prism 63 星芒图案。
 
 ## English quick start
+
+The [Prism 63 Codex skill](.agents/skills/prism63/SKILL.md) includes a comparison sheet generator and a clip editor. Try asking `$prism63` to compare ink, silk and paper cranes at frame 510, then render a three-second scored clip starting at frame 240. The camera keeps moving through each cut.
 
 Use Python 3.11+, OpenGL 4.3 and FFmpeg with libx264 and AAC. From the repository root, install with `python -m pip install .`. Run `python -m prism63 --list` to see style names, then `python -m prism63 510 --override silk` for one still. Render the film with `python -m prism63 --movie --width 768` and verify it with `python -m prism63.check`. Files are written under `output/`.
 
