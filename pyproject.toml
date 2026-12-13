@@ -4,8 +4,8 @@ build-backend = "uv_build"
 
 [project]
 name = "prism63"
-version = "0.1.0"
-description = "One continuous procedural animation in 63 visual styles, rendered with Python and GLSL."
+version = "0.2.0"
+description = "Fire cloud and supernova films in 63 visual styles, rendered with Python and GLSL."
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]

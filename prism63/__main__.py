@@ -5,12 +5,19 @@ import shutil
 import subprocess
 import sys
 
-from .cues import COUNT, FIRST, FPS, LABELS, LENGTH, TITLE, WORK
+from . import SCENES, timeline_for
+from .cues import COUNT, FPS, PASSES
 
 
 def main():
     ap = argparse.ArgumentParser(
         description="Render the Prism 63 timeline or a selection of stills."
+    )
+    ap.add_argument(
+        "--scene",
+        choices=SCENES,
+        default="fire",
+        help="Timeline, subject and soundtrack (default: fire)",
     )
     ap.add_argument("frames", nargs="*", help="Style names or zero-based frame indices")
     mode = ap.add_mutually_exclusive_group()
@@ -33,22 +40,24 @@ def main():
     ap.add_argument(
         "--quality",
         type=float,
-        default=0.79,
-        help="Ray step multiplier (0, 1], smaller is finer",
+        default=None,
+        help="Ray step multiplier (0, 1], smaller is finer (fire: 0.79, supernova: 0.55)",
     )
     ap.add_argument(
         "--override",
-        choices=list(FIRST),
+        choices=PASSES[1:],
         metavar="STYLE",
         help="Force one style for the requested stills",
     )
     args = ap.parse_args()
+    timeline = timeline_for(args.scene)
+    work = timeline.WORK
     batch = args.list or args.movie or args.picture
     if batch and (args.frames or args.override):
         ap.error("Pass frames and --override in still mode only.")
     if args.list:
-        for key, first in FIRST.items():
-            print(f"{key:16} {first:3}  {first / FPS:6.2f}s  {LABELS[key]}")
+        for key, first in timeline.FIRST.items():
+            print(f"{key:16} {first:3}  {first / FPS:6.2f}s  {timeline.LABELS[key]}")
         return
     if not batch and not args.frames:
         ap.print_help()
@@ -57,8 +66,8 @@ def main():
         ap.error("Install FFmpeg with libx264 and add it to PATH first.")
     jobs = []
     for token in args.frames:
-        if token in FIRST:
-            index = FIRST[token] + LENGTH[token] // 2
+        if token in timeline.FIRST:
+            index = timeline.FIRST[token] + timeline.LENGTH[token] // 2
         elif token.isascii() and token.isdigit() and int(token) < COUNT:
             index = int(token)
         else:
@@ -70,12 +79,15 @@ def main():
 
     from .render import Prism
 
-    renderer = Prism(args.width, args.quality)
-    WORK.mkdir(exist_ok=True)
+    renderer = Prism(args.width, args.quality, scene=args.scene)
+    work.mkdir(parents=True, exist_ok=True)
     if batch:
         renderer.movie()
         if args.movie:
-            subprocess.run([sys.executable, "-m", "prism63.sound"], check=True)
+            subprocess.run(
+                [sys.executable, "-m", "prism63.sound", "--scene", args.scene],
+                check=True,
+            )
             subprocess.run(
                 [
                     "ffmpeg",
@@ -83,9 +95,9 @@ def main():
                     "error",
                     "-y",
                     "-i",
-                    WORK / "picture.mp4",
+                    work / "picture.mp4",
                     "-i",
-                    WORK / "score.wav",
+                    work / "score.wav",
                     "-map",
                     "0:v:0",
                     "-map",
@@ -98,14 +110,14 @@ def main():
                     "320k",
                     "-movflags",
                     "+faststart",
-                    WORK / TITLE,
+                    work / timeline.TITLE,
                 ],
                 check=True,
             )
-            print(WORK / TITLE)
+            print(work / timeline.TITLE)
         return
     for name, index in jobs:
-        dest = WORK / (name + ("-" + args.override if args.override else "") + ".png")
+        dest = work / (name + ("-" + args.override if args.override else "") + ".png")
         if not cv2.imwrite(str(dest), renderer.frame(index, override=args.override)):
             raise OSError(f"Cannot write {dest}")
         print(f"{dest}  frame {index}")

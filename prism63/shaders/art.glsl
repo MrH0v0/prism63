@@ -16,9 +16,17 @@ vec2 screen=(uv-.5)*factor;
 float pixel=1./res.y;
 float ratio=log2(res.y/1060.);
 float lengthR=R/(cam*slope);
+#ifdef SUPERNOVA
+float ground=-1.33;
+#else
 float ground=base.y-.027;
+#endif
 float angle=atan(fromHead.y,fromHead.x);
+#ifdef SUPERNOVA
+float ringD=length(fromBase)-lengthR*1.21;
+#else
 float ringD=length(fromBase)-shock*1.28/cam/slope;
+#endif
 float fracNoise=textureLod(grain,gl_FragCoord.xy/1024.,0.).g;
 float grey(vec3 x){return dot(x,vec3(.272,.635,.093));}
 float thin(float z,float w){return 1.-smoothstep(max(0.,w-pixel),w+pixel,abs(z));}
@@ -31,6 +39,11 @@ float lum(vec2 p){return sat(log(1.+L(p,2.).r)*.72);}
 float slopeNoise(float a){
     return f2(vec2(a,.2))-.5;
 }
+#ifdef SUPERNOVA
+float mountains(vec2 p,int j){return -2.;}
+float hill(vec2 p,int j){return 0.;}
+float cityHeight(float x){return -3.;}
+#else
 float mountains(vec2 p,int j){
     float x=(p.x-.5)*2.;
     float r=smoothstep(.18,.98,abs(x));
@@ -45,6 +58,7 @@ float cityHeight(float x){
     float shape=.012+.045*pow(hash(k),4.)+.015*hash(floor(x*80.));
     return ground+shape;
 }
+#endif
 float cloudlets(vec2 p){
     vec2 q=vec2(p.x*4.,p.y*13.)-.097*vec2(sec,0.);
     return .57*f2(q)+.43*f2(q*2.6+.85*f2(q));
@@ -66,11 +80,19 @@ float ellipse(vec2 p,float h,float w,float ht,float width){
 }
 float aureole(vec2 p){
     float start=smoothstep(2.1,3.86,t);
+#ifdef SUPERNOVA
+    float w=lengthR*1.42;
+    p=rot(-.265-.057*sin(.27*t))*p;
+#else
     float w=lengthR*(1.14+.60*smoothstep(3.,11.8,t));
+#endif
     float ht=w*(.12+.135*smoothstep(3.,10.,t));
     return start*ellipse(p,lengthR*(.035+.078*smoothstep(6.,12.,t)),w,ht,.0024);
 }
 float groundGrid(vec2 p,float warp){
+#ifdef SUPERNOVA
+    return 0.;
+#else
     float d=horizon-p.y;
     if(d<.001)return 0.;
     float z=eye/(slope*d);
@@ -80,4 +102,5 @@ float groundGrid(vec2 p,float warp){
     vec2 grid=wp*.56;
     grid.y+=wave*1.86;
     return grating(grid)*smoothstep(.014,.147,d)*(.68+.81*wave);
+#endif
 }

@@ -1,8 +1,13 @@
 #include surface.glsl
 void main(){
     int id=gl_VertexID,block=id/36,face=id%36/6,axis=face/2;
+#ifdef SUPERNOVA
+    ivec3 grid=ivec3(block%53-26,block/2809-20,block/53%53-26);
+    vec3 size=radius*vec3(.107,.061,.062);
+#else
     ivec3 grid=ivec3(block%53-26,block/2809,block/53%53-26);
     vec3 size=vec3(.78,.339,.39);
+#endif
     mat2 turn=rot(.575+.073*t);
     vec3 p=(vec3(grid)+vec3(.5*float(grid.y%2),.5,0.))*size;
     p.xz=turn*p.xz;

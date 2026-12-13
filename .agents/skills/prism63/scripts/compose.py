@@ -15,17 +15,18 @@ repo = skill.parent.parent.parent
 if skill.parent.parent.name == ".agents" and (repo / "prism63/render.py").is_file():
     sys.path.insert(0, str(repo))
 
-from prism63.cues import COUNT, FIRST, FPS, LABELS
-
-STYLES = {**{k: k for k in FIRST}, **{label: k for k, label in LABELS.items()}}
-
 
 def parse_args():
+    from prism63 import SCENES, timeline_for
+    from prism63.cues import COUNT, FPS
+
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scene", choices=SCENES, default="fire")
     modes = parser.add_subparsers(dest="mode", required=True)
     sheet = modes.add_parser("compare", help="Compare styles at the same instant")
     cut = modes.add_parser("clip", help="Keep time advancing across style changes")
     for mode, width, suffix in [(sheet, 480, ".png"), (cut, 768, ".mp4")]:
+        mode.add_argument("--scene", choices=SCENES, default=argparse.SUPPRESS, help="Source picture and soundtrack")
         mode.add_argument("styles", nargs="+", metavar="STYLE",
                           help="English ID or Chinese label. Clip mode also accepts STYLE:FRAMES.")
         mode.add_argument("--width", type=int, default=width, help="Width per rendered frame")
@@ -45,12 +46,14 @@ def parse_args():
         parser.error("Width must be at least 128 and divisible by 4.")
     if clip and args.hold <= 0:
         parser.error("--hold must be positive.")
+    timeline = timeline_for(args.scene)
+    styles = {**{k: k for k in timeline.FIRST}, **{v: k for k, v in timeline.LABELS.items()}}
     args.shots = []
     for token in args.styles:
         style, sep, frames = token.partition(":")
-        name = STYLES.get(style.lower())
+        name = styles.get(style.lower())
         if name is None:
-            parser.error(f"Unknown style {style!r}. Run python -m prism63 --list.")
+            parser.error(f"Unknown style {style!r}. Run python -m prism63 --scene {args.scene} --list.")
         if sep and (not clip or not frames.isdecimal() or int(frames) < 1):
             parser.error("Use STYLE:FRAMES only for clips, with a positive frame count.")
         hold = int(frames) if sep else (args.hold if clip else 1)
@@ -66,6 +69,7 @@ def parse_args():
 
 def compare(renderer, args, dest):
     from PIL import Image, ImageDraw
+
     from prism63.fonts import face
 
     w, h = renderer.w, renderer.h
@@ -85,22 +89,24 @@ def compare(renderer, args, dest):
 
 
 def clip(renderer, args, dest):
+    from prism63.cues import FPS
+
     cmd = ["ffmpeg", "-v", "error", "-nostdin", "-f", "rawvideo", "-pix_fmt", "bgr24",
            "-s", f"{renderer.w}x{renderer.h}", "-framerate", str(FPS), "-i", "pipe:0"]
     if args.score:
         import prism63
 
-        # Run sound.py in a private output directory to avoid replacing a previous mix.
+        # Synthesize this scene in private so the user’s original mix stays untouched.
         env = os.environ.copy()
         env["PYTHONPATH"] = os.pathsep.join(
             filter(None, (str(Path(prism63.__file__).resolve().parent.parent), env.get("PYTHONPATH")))
         )
-        subprocess.run([sys.executable, "-m", "prism63.sound"], cwd=dest.parent,
+        subprocess.run([sys.executable, "-m", "prism63.sound", "--scene", args.scene], cwd=dest.parent,
                        env=env, stdout=subprocess.DEVNULL, check=True)
         duration = args.count / FPS
         fade = min(.08, duration / 4)
         cmd += ["-ss", str(args.start/FPS), "-t", str(duration),
-                "-i", str(dest.parent / "output/score.wav"),
+                "-i", str(dest.parent / renderer.timeline.WORK / "score.wav"),
                 "-af", f"afade=t=in:d={fade},afade=t=out:st={duration-fade}:d={fade}",
                 "-c:a", "aac", "-b:a", "256k"]
     cmd += ["-c:v", "libx264", "-threads", "4", "-crf", "16", "-pix_fmt", "yuv420p",
@@ -121,7 +127,7 @@ def main():
     args = parse_args()
     from prism63.render import Prism
 
-    renderer = Prism(w=args.width)
+    renderer = Prism(w=args.width, scene=args.scene)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.out.parent) as temp:
         dest = Path(temp).resolve() / ("render" + args.out.suffix.lower())

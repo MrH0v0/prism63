@@ -14,7 +14,9 @@ vec3 chrome(vec3 r){
     return c;
 }
 void main(){
+#ifndef SUPERNOVA
     if(xyz.y<0.)discard;
+#endif
     vec3 v=normalize(origin()-xyz),n=normalize(bar);
     if(dot(n,v)<0.)n=-n;
     vec3 r=reflect(-v,n);

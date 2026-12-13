@@ -8,7 +8,9 @@ in vec2 coord;
 flat in float seed;
 out vec4 frag;
 void main(){
+#ifndef SUPERNOVA
     if(xyz.y<0.)discard;
+#endif
     if(kind==7){frag=tint*(1.-smoothstep(.19,.576,length(gl_PointCoord-.5)));return;}
     if(kind==13){frag=tint;return;}
     vec3 face=normalize(cross(dFdx(xyz),dFdy(xyz)));

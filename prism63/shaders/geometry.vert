@@ -4,6 +4,20 @@ void main(){
     xyz=vec3(0);seed=0.;coord=vec2(0.);bar=vec3(0.);tint=vec4(1);
     bar[id%3]=1.;
     if(kind==7){
+#ifdef SUPERNOVA
+        vec3 r=numbers(id),v=numbers(id+1975095);
+        vec3 p=gridPoint(vec2(r.x,asin(2.*r.y-1.)/pi+.5),false);
+        p=p*(.83+.24*r.z)+warp(p*1.2)*scaleF*.51;
+        if(v.x<.24)p*=.38+.54*v.y;
+        if(v.x>.88)p=radius*vec3(cos(r.x*2.*pi)*1.426,.02*(r.y-.5),sin(r.x*2.*pi)*1.42);
+        if(v.x>.88){p.yz=rot(.316)*p.yz;p.xy=rot(tilt())*p.xy;}
+        float k=fb(p*.61)+.24*p.y/radius;
+        vec3 light=mix(vec3(1.2,.14,.012),vec3(.08,.54,1.),smoothstep(.47,.58,k));
+        float power=.016+.23*pow(v.z,13.);
+        gl_PointSize=max(1.,(.9+1.19*pow(v.z,12.))*res.y/900.);
+        tint=vec4(light*power*clamp(res.y/840.,.24,1.16),.01);
+        xyz=p;
+#else
         // Long lived, independently seeded tracers travel up the core and around the lip.
         vec3 r=numbers(id),v=numbers(id+1975095);
         float angle=6.283185*r.x+rollT*(.47+v.y*.17);
@@ -41,12 +55,21 @@ void main(){
         if(v.x<.263)skin*=.44;
         tint=vec4(light*power*emit*skin*(.6+fb(p*1.47)),.02*emit);
         xyz=p;
+#endif
     }else if(kind==13){
         // Cubes share one lattice in world space, using the same density test as the smoke.
         int block=id/36,face=id%36/6,axis=face/2;
+#ifdef SUPERNOVA
+        vec3 grid=vec3(block%62-31,block/3844-25,block/62%62-31);
+#else
         vec3 grid=vec3(block%62-31,block/3844,block/62%62-31);
+#endif
         mat2 axes=rot(.47+t*.047);
+#ifdef SUPERNOVA
+        float side=.048*radius;
+#else
         float side=.369;
+#endif
         vec3 p=grid*side;p.xz=axes*p.xz;
         float d=shadeD(p);
         if(d>.002){gl_Position=vec4(-10.,0.,0.,1.);return;}

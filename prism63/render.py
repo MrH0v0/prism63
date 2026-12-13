@@ -9,8 +9,8 @@ import moderngl as gl
 import numpy as np
 from PIL import Image, ImageDraw
 
-from . import base
-from .cues import COUNT, FPS, NEW, PASSES, WORK, cue, scene
+from . import base, timeline_for
+from .cues import COUNT, FPS, NEW, PASSES
 from .fonts import face, has_cjk
 
 
@@ -57,16 +57,25 @@ filaments = {"silk": 2240, "comets": 1040}
 
 
 class Prism(base.Relay):
-    def __init__(self, w=1080, q=0.79):
+    def __init__(self, w=1080, q=None, *, scene="fire"):
+        self.timeline = timeline_for(scene)
+        if q is None:
+            q = self.timeline.DEFAULT_QUALITY
         if w < 128 or w % 4:
             raise ValueError("Width must be a multiple of four, at least 128.")
         if not 0 < q <= 1:
             raise ValueError("Quality must be in (0, 1].")
-        super().__init__(w, q)
+        super().__init__(w, q, supernova=scene == "supernova")
         self.typeface = atlas(self.c)
         a = self.c.texture((w, self.h), 4, dtype="f1")
         a.repeat_x = a.repeat_y = False
         self.bufs["finish"] = self.c.framebuffer([a])
+
+        if self.supernova:
+            self.call(
+                "supernova/sky", "sea", dict(self.timeline.scene(0), res=(w, self.h))
+            )
+            self.tex("sea").build_mipmaps()
 
     def physical(self, style, u):
         self.bufs["geo"].clear()
@@ -90,25 +99,39 @@ class Prism(base.Relay):
             c.disable(gl.DEPTH_TEST)
         self.tex("geo").build_mipmaps()
 
-    def frame(self, i, offset=0.33, override=None, raw=False):
+    def frame(self, i, offset=None, override=None, raw=False):
         """Return a top-down uint8 BGR frame, or bottom-up RGBA with raw=True."""
         if not 0 <= i < COUNT:
             raise ValueError(f"Frame index must be between 0 and {COUNT - 1}.")
         if override is not None and override not in PASSES[1:]:
             raise ValueError(f"Unknown style: {override}")
-        kind, _, _ = cue(i)
-        name = override or kind
-        u = scene(i, offset)
+        if offset is None:
+            offset = 0.5 if self.supernova else 0.33
+        u = self.timeline.scene(i, offset)
+        name = override or PASSES[u["kind"]]
         u.update(
             kind=PASSES.index(name), res=(self.w, self.h), aspect=2.0, quality=self.q
         )
-        if name != "pixel":
+        if self.supernova:
+            # The world ray spans at most 3.39 units in 512 steps.
+            u["quality"] = max(0.007, 0.03 * self.q) if name == "light" else 0.030
+            self.call("supernova/nova", "world", u, sky=self.tex("sea"))
+        elif name != "pixel":
             self.call("world", "world", u)
+        if name != "pixel":
             for n in range(2):
                 self.tex("world", n).build_mipmaps()
         g = dict(lightMap=self.tex("world"), field=self.tex("world", 1))
         target = "finish"
-        if name == "light":
+        if self.supernova and name == "light":
+            self.bufs["geo"].clear()
+            self.c.enable(gl.BLEND)
+            self.c.blend_func = gl.ONE, gl.ONE
+            count = 72 * 47 * 27 if not u["blast"] else 17600
+            self.call("supernova/traces", "geo", u, 6 * count)
+            self.c.disable(gl.BLEND)
+            self.tex("geo").build_mipmaps()
+        elif name == "light":
             room = self.tex("wet")
             if u["aperture"] > 0.0:
                 if self.room is None:
@@ -122,7 +145,7 @@ class Prism(base.Relay):
             else:
                 target = "post"
         else:
-            if name == "plot":
+            if name == "plot" and not self.supernova:
                 self.eq.write(base.eq_layer(self.c, u))
                 self.eq.build_mipmaps()
             if name == "ink":
@@ -165,14 +188,39 @@ class Prism(base.Relay):
                     **g,
                 )
             self.tex("art").build_mipmaps()
+            if not self.supernova:
+                self.call(
+                    "finish",
+                    "finish",
+                    u,
+                    plate=self.tex("art"),
+                    field=self.tex("world", 1),
+                )
+        if self.supernova:
             self.call(
-                "finish", "finish", u, plate=self.tex("art"), field=self.tex("world", 1)
+                "supernova/film",
+                "finish",
+                u,
+                rays=self.tex("geo"),
+                scene=self.tex("world"),
+                artwork=self.tex("art" if name != "light" else "world"),
+                sky=self.tex("sea"),
             )
         pix = self.bufs[target].read(components=4, alignment=4)
         p = np.frombuffer(pix, dtype=np.uint8).reshape(self.h, self.w, 4)
         return p if raw else np.ascontiguousarray(p[::-1, :, :3][:, :, ::-1])
 
     def sample(self, i):
+        if self.supernova:
+            if 46 <= i < 69 or 74 <= i < 90:
+                return cv2.addWeighted(
+                    self.frame(i, 0.34, raw=True),
+                    0.5,
+                    self.frame(i, 0.66, raw=True),
+                    0.5,
+                    0,
+                )
+            return self.frame(i, raw=True)
         if 630 <= i < 668:
             k = 10 if 632 <= i < 641 else 6
             window = 0.214 if i < 648 else 0.335
@@ -180,7 +228,7 @@ class Prism(base.Relay):
             for j in range(k):
                 total += self.frame(i, 0.33 + window * ((j + 0.5) / k - 0.5), raw=True)
             return cv2.convertScaleAbs(total, alpha=1.0 / k)
-        if cue(i)[0] == "light":
+        if self.timeline.cue(i)[0] == "light":
             return cv2.addWeighted(
                 self.frame(i, 0.14, raw=True),
                 0.5,
@@ -191,7 +239,8 @@ class Prism(base.Relay):
         return self.frame(i, raw=True)
 
     def movie(self):
-        WORK.mkdir(exist_ok=True)
+        work = self.timeline.WORK
+        work.mkdir(parents=True, exist_ok=True)
         cmd = [
             "ffmpeg",
             "-hide_banner",
@@ -214,7 +263,7 @@ class Prism(base.Relay):
             "-c:v",
             "libx264",
             "-threads",
-            "8",
+            "6" if self.supernova else "8",
             "-preset",
             "medium",
             "-crf",
@@ -229,7 +278,7 @@ class Prism(base.Relay):
             "bt709",
             "-movflags",
             "+faststart",
-            str(WORK / "picture.mp4"),
+            str(work / "picture.mp4"),
         ]
         logs = []
         start = time.perf_counter()
@@ -238,11 +287,18 @@ class Prism(base.Relay):
             for i in range(COUNT):
                 a = self.sample(i)
                 proc.stdin.write(memoryview(a))
-                logs.append(dict(index=i, style=cue(i)[0], quality=self.q, **scene(i)))
+                logs.append(
+                    dict(
+                        index=i,
+                        style=self.timeline.cue(i)[0],
+                        quality=self.q,
+                        **self.timeline.scene(i),
+                    )
+                )
                 if i % 24 == 23:
                     print(
                         i + 1,
-                        cue(i)[0],
+                        self.timeline.cue(i)[0],
                         round(time.perf_counter() - start, 1),
                         flush=True,
                     )
@@ -250,5 +306,5 @@ class Prism(base.Relay):
             proc.stdin.close()
             if proc.wait():
                 raise RuntimeError("encoder")
-        (WORK / "frames.json").write_text(json.dumps(logs))
+        (work / "frames.json").write_text(json.dumps(logs))
         print("Complete", len(logs), flush=True)

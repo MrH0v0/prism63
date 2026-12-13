@@ -1,5 +1,18 @@
 #include surface.glsl
 uniform float clock;
+#ifdef SUPERNOVA
+vec3 position(float u,vec3 A,vec3 B){
+    if(kind==32){
+        vec3 p=gridPoint(vec2(A.x,asin(2.*A.y-1.)/pi+.5),false);
+        p.xy=rot(.27*(1.-u)*B.y)*p.xy;
+        return p*(.23+.94*u)*(.72+.61*B.z);
+    }
+    float a=A.x+(.59+.39*B.x)*(1.-u)+.023*t;
+    float b=.5+asin(A.y*2.-1.)/pi+.15*cos(7.*u+6.28*B.z+.67*t);
+    vec3 n=vec3(cos(a*6.283)*sin(pi*b),-cos(pi*b),sin(a*6.283)*sin(pi*b));
+    return viewShell(n*radius*(lobes(n)*.69+.18+.27*B.y+.067*cos(11.*u+6.*B.y)));
+}
+#else
 vec3 position(float u,vec3 A,vec3 B){
     float a=2.*pi*A.x;
     float b=asin(2.*A.y-1.);
@@ -29,6 +42,7 @@ vec3 position(float u,vec3 A,vec3 B){
     if(kind==33)p+=.35*scaleF*warp(p*.37);
     return p;
 }
+#endif
 vec3 projectPoint(vec3 p){
     vec3 v=p-origin();v.xz=rot(-yaw)*v.xz;
     return vec3(v.xy/(-v.z*slope)+vec2(center*aspect,horizon),-v.z);

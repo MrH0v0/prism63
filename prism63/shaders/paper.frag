@@ -14,7 +14,9 @@ bool tri(vec2 p,vec2 a,vec2 b,vec2 c){
     return all(greaterThanEqual(side,vec3(0.)))||all(lessThanEqual(side,vec3(0.)));
 }
 void main(){
+#ifndef SUPERNOVA
     if(xyz.y<-.08)discard;
+#endif
     vec2 p=coord;
     float a=atan(p.y,p.x);
     float d=length(p);

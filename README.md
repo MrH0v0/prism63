@@ -1,67 +1,81 @@
 # Prism 63 · 万相
 
-一朵火云从海面升起。镜头一直在走，画面先变成字符雨，又散作纸鹤、油彩、光丝和熔岩。到第 22.5 秒，连续 24 帧，每帧换一种画法。
+一颗恒星收缩成亮点，爆发后，星壳化成光丝、水墨、字符雨和纸鹤。画法越换越快，直到每帧都不同。最后五秒，镜头拉远，露出星云的外环。
 
-**One continuous shot, 63 visual styles.** Python and GLSL drive a shared scene, an animated room and a synthesized stereo score. [English quick start](#english-quick-start) · [63 种画法总览](docs/atlas.jpg) · [Codex Skill](.agents/skills/prism63/SKILL.md)
+**Two films, 63 visual styles, one continuous shot per film.** [English quick start](#english-quick-start) · [超新星图鉴](docs/supernova-atlas.jpg) · [火云图鉴](docs/atlas.jpg) · [Codex Skill](.agents/skills/prism63/SKILL.md)
 
-![第 510 帧的六种画法，体积火云、水墨、光丝、木版画、纸鹤和日蚀](docs/looks.jpg)
+![超新星的恒星、激波和余辉，取自第 33、96、650 帧](docs/supernova.jpg)
 
-上图固定在第 510 帧，只切换画法。复用同一个时钟、相机和云体，可以让下一种画法接着上一帧生长。
+Prism 63 用 Python 和 GLSL 在本地生成画面与立体声。选择 `supernova` 可以渲染《超新星 · 余辉》，留空则沿用海上火云 `fire`。两个场景共用 63 种画法，各有自己的镜头、切点和乐曲。无需外部视频、音乐采样或 API 密钥。
 
 ## 先试一帧
 
-需要 Python 3.11 或更高版本、支持 OpenGL 4.3 的显卡及驱动。导出完整视频还需要带有 libx264 和 AAC 编码器的 FFmpeg。建议在虚拟环境里运行。
+需要 Python 3.11+、支持 OpenGL 4.3 的驱动和显卡。导出影片还需带 libx264 和 AAC 的 FFmpeg。建议在虚拟环境中安装。
 
 ```sh
 git clone https://github.com/MrH0v0/prism63.git
 cd prism63
 python -m pip install .
-python -m prism63 --list
+python -m prism63 --scene supernova --list
+python -m prism63 --scene supernova 33 96 650 --width 1280
+```
+
+打开 `output/supernova/` 查看三张图。想把同一帧画成水墨，可用 `python -m prism63 --scene supernova 470 --override ink`。想看每种画法第一次出场时的中间帧，可用 `python -m prism63 --scene supernova ink stars oil`。
+
+原来的命令仍然可用。下图固定在火云第 510 帧，只换画法。
+
+![火云的体积渲染、水墨、光丝、木版画、纸鹤和日蚀](docs/looks.jpg)
+
+```sh
 python -m prism63 510 --override silk --width 960
-```
-
-打开 `output/510-silk.png`。换成 `ink`、`cranes`、`woodcut` 或 `eclipse`，就能比较同一时刻的不同画法。也可以按名称抽取每种画法第一次出现时的中间帧。
-
-```sh
-python -m prism63 ink stars oil mercury lanterns
-```
-
-## 用 Codex 编排镜头
-
-仓库里有一份 [`$prism63` Skill](.agents/skills/prism63/)。在仓库根目录执行过 `python -m pip install .` 后，用 Codex 打开这个项目，试试这句话。
-
-> 用 $prism63 把第 510 帧分别画成水墨、光丝和纸鹤，放在同一张图里。再从第 240 帧开始，用水墨 1 秒、光丝半秒、纸鹤 1 秒半做一条有原声的短片。镜头一直往前走。
-
-想在其他项目中使用，可以把 [.agents/skills/prism63](.agents/skills/prism63/) 整个目录复制到个人技能目录下的 `prism63/`，或在 Codex 中输入以下安装请求。Skill 单独安装后仍需要在渲染用的 Python 环境中安装引擎。
-
-> 用 $skill-installer 安装 https://github.com/MrH0v0/prism63/tree/main/.agents/skills/prism63
-
-也可以直接运行配套脚本。第二条命令按帧数切换画法，共 72 帧。加上 `--score` 会截取原配乐中对应的 3 秒，省略它则导出无声视频。
-
-```sh
-python .agents/skills/prism63/scripts/compose.py compare ink silk cranes --frame 510 -o looks.png
-python .agents/skills/prism63/scripts/compose.py clip ink:24 silk:12 cranes:36 --start 240 --score -o cut.mp4
 ```
 
 ## 导出影片
 
-**闪光提示**　影片包含明亮的闪光和快速切换的画面，尤其是 22.5 至 23.5 秒之间。可以先看[静态索引](docs/atlas.jpg)。
+**闪光提示**　两部影片都有强闪光和快速切换。可先看[超新星静态图鉴](docs/supernova-atlas.jpg)和[火云静态图鉴](docs/atlas.jpg)。
+
+每部影片时长 29.5 秒，共 708 帧，24 fps，宽高比 2∶1。渲染和校验时选同一场景。两个输出目录相互独立，重复渲染同一场景会覆盖该场景的同名文件。
+
+| 场景 | 画面节点 | 逐帧切换 | 带原声的影片 |
+| --- | --- | --- | --- |
+| `supernova` | 第 72 帧爆发，120 帧切入光丝，588 帧回到星云 | 23.5–24.5 秒 | `output/supernova/supernova.mp4` |
+| `fire`（默认） | 第 18 帧点亮，240 帧云柱成形，564 帧后退入室 | 22.5–23.5 秒 | `output/prism63.mp4` |
+
+### 超新星 · 余辉
+
+```sh
+python -m prism63 --scene supernova --movie --width 768
+python -m prism63.check --scene supernova
+```
+
+### 海上火云
 
 ```sh
 python -m prism63 --movie --width 768
 python -m prism63.check
 ```
 
-完整示例为 **29.5 秒、24 fps、708 帧**，宽高比 2∶1，包含程序生成的 48 kHz 立体声音乐和音效。上面两条命令会渲染、混音，再解码检查画面、时间戳、音轨和最后 24 张单帧切换。结果都写入当前目录下的 `output/`，重复运行会覆盖同名输出。
+将宽度换成 `2560` 可渲染 2560 × 1280 的正片。宽度至少 128 且为 4 的倍数。`--quality` 控制体积采样步长，值越小采样越密，超新星默认 0.55，火云默认 0.79。
 
-| 文件 | 内容 |
-| --- | --- |
-| `prism63.mp4` | 带声音的影片 |
-| `picture.mp4` · `score.wav` | 独立画面与音轨 |
-| `frames.json` | 每帧的画法、时间和相机参数 |
-| `atlas.jpg` | 检查脚本生成的 63 种画法索引，右侧标记首次出现的帧号 |
+每个目录内还有 `picture.mp4`（无声画面）、`score.wav`（48 kHz 立体声）及 `frames.json`（逐帧画法和相机参数）。校验器解码影片，检查时间戳和音轨，再重绘逐帧切换的 24 帧比对，生成 `atlas.jpg`。图鉴右下角的帧号表示首次出场时间。
 
-宽度须为 4 的倍数，最小 128。体积渲染的步长由 `--quality` 控制，数值越小采样越密。默认值为 0.79。高分辨率示例用 `python -m prism63 --movie --width 2560 --quality 0.55`。仅渲染画面用 `--picture`，单独合成声音用 `python -m prism63.sound`。
+只渲染画面用 `--picture` 代替 `--movie`。单独合成超新星原声用 `python -m prism63.sound --scene supernova`，火云原声用 `python -m prism63.sound`。
+
+## 用 Codex 编排镜头
+
+安装引擎后，用 Codex 打开仓库即可使用 [`$prism63` Skill](.agents/skills/prism63/)。也可以把 [.agents/skills/prism63](.agents/skills/prism63/) 整个目录复制到个人技能目录下的 `prism63/`，或请求 Codex 安装它。
+
+> 用 $skill-installer 安装 https://github.com/MrH0v0/prism63/tree/main/.agents/skills/prism63
+
+> 用 $prism63 把超新星第 470 帧分别画成体积星云、水墨和光丝，放在同一张图里。再从第 60 帧开始，用体积星云 1 秒、光丝半秒、纸鹤 1 秒半，做一条有原声的连续短片。
+
+配套脚本接受英文 ID 或中文名。`compare` 固定时刻，`clip` 保持时间推进。每段按帧数计长。`--score` 截取当前场景对应时段的原声并淡入淡出，原有重音随源时间保留。
+
+```sh
+python .agents/skills/prism63/scripts/compose.py compare light ink silk --scene supernova --frame 470 -o looks.png
+python .agents/skills/prism63/scripts/compose.py clip light:24 silk:12 cranes:36 --scene supernova --start 60 --score -o nova.mp4
+python .agents/skills/prism63/scripts/compose.py clip ink:24 silk:12 cranes:36 --start 240 --score -o fire.mp4
+```
 
 ## 在自己的项目里用
 
@@ -69,37 +83,36 @@ python -m prism63.check
 import cv2
 from prism63.render import Prism
 
-renderer = Prism(w=960, q=0.79)
+renderer = Prism(w=960, scene="supernova")
 for style in ["light", "ink", "silk", "woodcut", "cranes", "eclipse"]:
-    frame = renderer.frame(510, override=style)
-    cv2.imwrite(f"510-{style}.png", frame)
+    frame = renderer.frame(470, override=style)
+    cv2.imwrite(f"470-{style}.png", frame)
 ```
 
-`frame()` 接受从 0 到 707 的帧号，返回从上到下排列的 BGR 字节数组。连续渲染时复用同一个 `Prism` 实例，着色器程序和纹理也会复用。水墨会读取上一帧的颜料状态，从中间某帧直接开始会得到不同的晕染效果。
+`frame()` 接受 0 到 707 的帧号，返回从上到下排列的 BGR 字节数组。每个场景复用一个 `Prism` 实例即可共享纹理和着色器。水墨会读取前一帧的颜料，单张水墨与连续晕染的结果可能略有不同。
 
 | 想改什么 | 从这里开始 |
 | --- | --- |
-| 切换顺序、节奏、返场 | [cues.py](prism63/cues.py) 中的 `GROUPS` 和 `REPRISE` |
-| 镜头运动、云体形状 | [timeline.py](prism63/timeline.py)、[fire.glsl](prism63/shaders/fire.glsl) |
-| 字符、笔触和不同材质 | [art.frag](prism63/shaders/art.frag)、[express.frag](prism63/shaders/express.frag)、[shaders/](prism63/shaders/) |
-| 点云、纸鹤、光丝等几何绘制 | [base.py](prism63/base.py)、[render.py](prism63/render.py) |
-| 房间、人物、椅子 | [studio.py](prism63/studio.py) |
-| 配乐和音效 | [sound.py](prism63/sound.py) |
+| 火云和超新星各自的节奏 | [cues.py](prism63/cues.py)、[supernova.py](prism63/supernova.py) |
+| 恒星、激波、气体和暗尘 | [nova.frag](prism63/shaders/supernova/nova.frag)、[matter.glsl](prism63/shaders/supernova/matter.glsl) |
+| 日珥与亮丝、星空和光晕 | [超新星着色器](prism63/shaders/supernova/) |
+| 火云形状、室内镜头 | [timeline.py](prism63/timeline.py)、[fire.glsl](prism63/shaders/fire.glsl)、[studio.py](prism63/studio.py) |
+| 画法与几何采样 | [render.py](prism63/render.py)、[base.py](prism63/base.py)、[shaders/](prism63/shaders/) |
+| 合成器与两首乐曲 | [instruments.py](prism63/instruments.py)、[fire_score.py](prism63/fire_score.py)、[supernova_score.py](prism63/supernova_score.py) |
 
-63 个名字对应 63 种视觉处理。它们共享体积渲染产生的颜色、覆盖度、亮度、深度和尘雾数据。部分几何效果还会直接采样云体函数。要换成新的主体，优先替换这些数据和几何采样，保留后续材质、时间线和编码流程。改剪辑顺序时保持 `PASSES` 的编号稳定，着色器用这些编号分派画法。
+材质读取体积渲染生成的颜色、覆盖度、亮度和尘雾数据，部分画法还会采样几何表面。两个场景在着色器编译时选择不同的场与几何函数。修改剪辑顺序时保留 `PASSES` 编号，着色器用它们分派画法。运行 `python -m unittest discover -s tests -v` 可在无显卡环境下核对场景选择、时间线和样式列表。
 
 ## 环境说明
 
 - 在 Windows、Python 3.11 和 NVIDIA GeForce RTX 4060 Laptop 上验证。无显示器的 Linux 环境可尝试设置 `PRISM_GL_BACKEND=egl`，需要支持 OpenGL 4.3 的 EGL 驱动。
 - 字体从本机加载。可将环境变量 `PRISM_CJK_FONT` 设为中文字体的完整路径。缺少可用中文字体时，活字、印章和屏幕文字会回退到拉丁字符。
-- 全部场景、动画和配乐在本地生成。无需模型服务、API 密钥、录屏、音效采样包或预渲染视频。公开示例在室内镜头结束，屏幕使用 Prism 63 星芒图案。
 
 ## English quick start
 
-The [Prism 63 Codex skill](.agents/skills/prism63/SKILL.md) includes a comparison sheet generator and a clip editor. Try asking `$prism63` to compare ink, silk and paper cranes at frame 510, then render a three-second scored clip starting at frame 240. The camera keeps moving through each cut.
+Install Python 3.11+, an OpenGL 4.3 driver and FFmpeg with libx264 and AAC. Run `python -m pip install .` from the repository root. Both films contain **bright flashes and rapid cuts**. See the static galleries for [Supernova](docs/supernova-atlas.jpg) and [Fire](docs/atlas.jpg).
 
-Use Python 3.11+, OpenGL 4.3 and FFmpeg with libx264 and AAC. From the repository root, install with `python -m pip install .`. Run `python -m prism63 --list` to see style names, then `python -m prism63 510 --override silk` for one still. Render the film with `python -m prism63 --movie --width 768` and verify it with `python -m prism63.check`. Files are written under `output/`.
+Use `python -m prism63 --scene supernova --list` to see the 63 looks and their first frames. Render with `python -m prism63 --scene supernova --movie --width 768`, then run `python -m prism63.check --scene supernova`. The scored film is written to `output/supernova/supernova.mp4`. Omit `--scene supernova` from both commands to render and verify the original fire cloud film in `output/`.
 
-**Flashing lights and rapid cuts** occur in the movie, including 24 different looks in one second. The [static atlas](docs/atlas.jpg) shows every style without animation.
+The [Codex skill](.agents/skills/prism63/SKILL.md) includes a comparison sheet generator and a clip editor. Both accept `--scene supernova`. With `--score`, the editor synthesizes the selected scene's music and takes the exact excerpt that corresponds to your source frames.
 
 [MIT License](LICENSE) · MrH0v0

@@ -11,6 +11,8 @@ WORK = Path("output")
 FPS = 24
 COUNT = 708
 TITLE = "prism63.mp4"
+REPRISE_START = 540
+DEFAULT_QUALITY = 0.79
 # The opening dot and the return to natural light do not add to the tally.
 NEW = [
     "typecase",

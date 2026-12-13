@@ -44,7 +44,11 @@ vec3 geom(){
         vec3 pen=kind==19?vec3(.58,.69,.81):vec3(.035,.268,.35);
         c+=pen*(.165*grating(grid)+.091*grating(4.*grid)+.54*groundGrid(uv,1.));
         c+=ice*.18*thin(uv.y-horizon,.00086);
+#ifdef SUPERNOVA
+        float shell=abs(length(fromBase)-lengthR*1.21);
+#else
         float shell=abs(length(fromBase)-shock*1.28/cam/slope);
+#endif
         c+=ice*(.73*thin(shell,.0011)+.075*bell(shell/.013))*step(0.,fromBase.y);
         c+=pen*thin(uv.y-mountains(uv,0),.0012);
         c+=pen*thin(uv.y-mountains(uv,1),.0009)*.63;
@@ -64,7 +68,11 @@ float letter(int code,vec2 p){
     return textureLod(glyphs,tc,max(.0,1.79-ratio)).r;
 }
 vec3 asciiArt(bool green){
+#ifdef SUPERNOVA
+    vec2 tiles=green?vec2(190.,64.):vec2(196.,64.);
+#else
     vec2 tiles=green?vec2(190.,64.):vec2(222.,74.);
+#endif
     vec2 p=uv*tiles;
     vec2 cell=floor(p);
     float seed=hash(cell);
@@ -81,8 +89,13 @@ vec3 asciiArt(bool green){
     float volume=.29+.71*sat(.4*sin(11.*g.z)+1.3*flame+.2);
     float flow=f2(mid*vec2(24.,12.)-vec2(0.,sec*1.47));
     float f=pow(sat(-.055+g.z*.84+1.07*(g.y-.7)+.56*(seed-.5)+1.27*(flow-.5)),1.54);
+#ifdef SUPERNOVA
+    float w=sat(a*(.47+.63*f)+g.w*.37);
+    float shell=abs(rad-lengthR*1.21);
+#else
     float w=sat(a*(.295+.68*f)+g.w*.37);
     float shell=abs(rad-shock*1.28/(cam*slope));
+#endif
     float flare=(.33+.64*seed)*bell(shell/.018)*smoothstep(0.,.024,d.y);
     float jet=pow(n2(vec2(50.*angle0,13.)),9.)*bell((rad-.37-.066*(sec-3.))/.14);
     float rain=pow(trail,9.)*smoothstep(.48,1.,rate)*.56;
@@ -100,7 +113,11 @@ vec3 asciiArt(bool green){
     vec3 col=vec3(.0,.011,.013)+pen*value*sat(1.79*val)+w*vec3(.015,.094,.053);
     if(!green){
         vec2 v=(uv-vec2(.046,.871))*vec2(113.,37.);
+#ifdef SUPERNOVA
+        int title[15]=int[15](62,32,83,85,80,69,82,78,79,86,65,32,47,54,51);
+#else
         int title[15]=int[15](62,32,71,80,84,45,54,46,51,32,65,83,84,82,65);
+#endif
         int ix=int(floor(v.x));
         if(ix>=0&&ix<15&&v.y>=0.&&v.y<=1.)col+=ice*letter(title[ix],fract(v));
         if(ix==15&&fract(sec*3.)<.57&&v.y>0.&&v.y<1.)col+=ice;
@@ -229,6 +246,21 @@ vec3 cel(){
     c=mix(c,vec3(1.,.949,.638),aureole(fromHead)*.938);
     return c;
 }
+#ifdef SUPERNOVA
+vec3 plot(){
+    vec3 c=vec3(.012,.026,.057)+grating(screen*16.)*vec3(.013,.051,.079);
+    vec2 p=rot(-.265-.057*sin(.27*t))*fromHead/lengthR;
+    for(int j=0;j<22;j++){
+        float b=float(j)/21.;
+        vec2 r=vec2(p.x*.72,p.y-.074*sin(t+.73*float(j)+p.x*11.));
+        float d=length(r/vec2(1.,.18+.56*b));
+        c+=mix(ice,orange,b)*thin((d-1.)*lengthR,.0012)*.89;
+    }
+    c+=.28*ice*F(uv,0.).g;
+    c+=.72*aureole(fromHead)*vec3(.19,.95,.75);
+    return c;
+}
+#else
 vec3 plot(){
     vec2 paper=(uv*vec2(2048.,1024.)-vec2(1024.,196.))/112.;
     vec3 c=vec3(.013,.027,.055);
@@ -265,7 +297,7 @@ vec3 plot(){
     vec3 data=vec3(.68,.844,.966)*textureLod(equations,uv,.0).r;
     return c+data;
 }
-
+#endif
 #include print.glsl
 void main(){
     vec3 color=vec3(0);

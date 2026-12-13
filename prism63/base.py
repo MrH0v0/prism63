@@ -112,7 +112,8 @@ def interior(room, u):
 
 
 class Relay:
-    def __init__(self, w, quality):
+    def __init__(self, w, quality, *, supernova=False):
+        self.supernova = supernova
         self.w = w
         self.h = h = w // 2
         self.q = quality
@@ -162,19 +163,29 @@ class Relay:
     def tex(self, name, i=0):
         return self.bufs[name].color_attachments[i]
 
+    def shader(self, name):
+        source = read(name)
+        if self.supernova:
+            # Compile each material once per renderer, with the scene fixed at compile time.
+            version, body = source.split("\n", 1)
+            source = version + "\n#define SUPERNOVA\n" + body
+        return source
+
     def call(self, name, target, u, nverts=3, mode=gl.TRIANGLES, **textures):
         if name not in self.vaos:
             vname = (
                 name + ".vert" if (HERE / (name + ".vert")).exists() else "screen.vert"
             )
-            vsrc = read(vname)
+            vsrc = self.shader(vname)
             if vname != "screen.vert":
                 vsrc = (
                     vsrc.replace("in vec2 uv;", "")
                     .replace("layout(location=0) out vec4 frag;", "")
                     .replace("gl_FragCoord.xy", "vec2(0.)")
                 )
-            p = self.c.program(vertex_shader=vsrc, fragment_shader=read(name + ".frag"))
+            p = self.c.program(
+                vertex_shader=vsrc, fragment_shader=self.shader(name + ".frag")
+            )
             self.vaos[name] = (p, self.c.vertex_array(p, []))
         p, vao = self.vaos[name]
         self.bufs[target].use()

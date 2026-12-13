@@ -1,6 +1,10 @@
 #version 430
 #include common.glsl
+#ifdef SUPERNOVA
+#include supernova/matter.glsl
+#else
 #include fire.glsl
+#endif
 uniform int kind;
 uniform ivec2 divs;
 out vec3 xyz;
@@ -15,6 +19,27 @@ uvec3 jumble(uvec3 v){
     return v;
 }
 vec3 numbers(int id){return vec3(jumble(uvec3(id,id+3277,id-453)))*(1./4294967296.);}
+#ifdef SUPERNOVA
+float rollT=.5*sin(t*.624)+.26*t;
+float openCap=.0;
+float scaleF=.28*radius;
+float tall=.89*radius;
+vec3 warp(vec3 p){return distort(p+vec3(.0,.052*t,0.));}
+float shadeD(vec3 pos){
+    vec3 p=shellPoint(pos/radius);
+    float d=length(p);return d-lobes(normalize(p+1.e-6));
+}
+vec3 gridPoint(vec2 c,bool stem){
+    float a=c.x*2.*pi+.037*t;
+    float b=(c.y-.5)*pi;
+    vec3 n=vec3(cos(a)*cos(b),sin(b),sin(a)*cos(b));
+    float env=lobes(n);
+    float r=env+.068*sin(10.*a+6.*b-1.39*t)*cos(b)+.026*cos(39.*b+.86*t);
+    r+=.22*(fb(n*6.78+.049*t)-.5);
+    if(stem)r*=.674;
+    return radius*viewShell(n*r);
+}
+#else
 vec3 gridPoint(vec2 c,bool stem){
     float a=c.x*2.*pi;
     float b=(c.y-.5)*pi;
@@ -40,4 +65,5 @@ vec3 gridPoint(vec2 c,bool stem){
     }
     return p+n*h;
 }
+#endif
 const ivec2 corners[6]=ivec2[6](ivec2(0),ivec2(1,0),ivec2(1),ivec2(1),ivec2(0,1),ivec2(0));

@@ -4,7 +4,11 @@ uniform sampler2D field,prev;
 void main(){
     vec2 q=view(uv)*cam;
     q.y+=eye-altitude;
+#ifdef SUPERNOVA
+    vec2 velocity=(vec2(0.,.013)+.84*normalize(q+vec2(.0001))+.24*vec2(q.x*.48,-q.y*.67));
+#else
     vec2 velocity=(vec2(0.,.76)+.39*normalize(q+vec2(.0001))+.24*vec2(q.x*.48,-q.y*.67));
+#endif
     velocity+=.68*vec2(f2(uv*18.+sec*.24)-.5,f2(uv*26.-sec*.12)-.5);
     vec2 p=uv-velocity/(vec2(aspect,1.)*cam*slope)*.022;
     vec2 fibre=vec2(n2(uv*480.),n2(uv*571.))-.5;

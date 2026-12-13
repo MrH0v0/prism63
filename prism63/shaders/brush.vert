@@ -27,7 +27,9 @@ void main(){
     float n=f2(p*vec2(11.,5.)+vec2(.05,-.11)*sec);
     vec3 color=mix(vec3(.018,.048,.164),vec3(.156,.488,.682),sat((n-.38)*2.73+.37*bright));
     color=mix(color,vec3(1.,.68,.22),sat((bright-.28)*1.91+.75*(n-.51)));
+#ifndef SUPERNOVA
     if(p.y<horizon-.023){color*=.59;color+=vec3(.77,.37,.088)*exp(-abs(p.x-.5)*12.)*seed;}
+#endif
     vec3 volume=mix(vec3(.157,.021,.122),vec3(.836,.119,.042),smoothstep(.03,.41,v.y));
     volume=mix(volume,vec3(1.08,.737,.024),smoothstep(.31,.61,v.y));
     volume=mix(volume,vec3(1.24,1.07,.73),smoothstep(.64,.98,v.y));
@@ -35,7 +37,9 @@ void main(){
     color=mix(color,vec3(.219,.145,.176),v.a*.64);
     float theta=mix(.08,a,clamp(v.r+.46*bright,.0,1.))+(n-.52)*5.;
     theta+=.56*(seed-.5);
+#ifndef SUPERNOVA
     if(p.y<horizon-.062)theta=.25*(seed-.5);
+#endif
     vec2 sz=mix(vec2(.036,.015),vec2(.009,.00225),float(tier)*.5)*(.62+seed*.66);
     vec2 d=rot(theta)*(st*sz);
     pigment=color*(.71+.54*rnd(id+20))+(seed-.49)*vec3(.11,.088,.038);

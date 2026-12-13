@@ -72,8 +72,13 @@ vec3 luminous(){
     vec3 c=col*(flick*1.8)+.34*night()*ice;
     vec3 threads=textureLod(meshMap,uv,0.).rgb;
     vec3 soft=textureLod(meshMap,uv,3.7+ratio).rgb;
+#ifdef SUPERNOVA
+    float gain=kind==32?1.58:.612;
+    c+=1.-exp(-gain*(threads+.19*soft));
+#else
     float gain=kind==32?1.58:1.74;
     c+=1.-exp(-gain*(threads+.36*soft));
+#endif
     c+=col*halo+.2*heat*vec3(.69,.19,.036);
     c+=.69*gold*max(dustbit(uv,.827),thin(ringD,.001));
     if(uv.y<ground)c+=vec3(.93,.33,.1)*pow(flick,3.)*bell(fromBase.x*4.);

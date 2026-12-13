@@ -1,4 +1,15 @@
 #include surface.glsl
+#ifdef SUPERNOVA
+vec3 surface(vec2 st,bool stem){
+    float a=2.*pi*st.x+.037*t;
+    float b=pi*(st.y-.5);
+    vec3 n=vec3(cos(a)*cos(b),sin(b),sin(a)*cos(b));
+    float rough=kind==54?.83:kind==34?.34:.085;
+    float ripple=.063*sin(4.*a-1.19*t+4.*b)*cos(b)+.04*cos(14.*b-1.7*t);
+    vec3 s=radius*viewShell(n*(.94+.083*n.x*n.x+ripple));
+    return mix(s,gridPoint(st,false),rough)*(stem?.67:1.);
+}
+#else
 vec3 surface(vec2 st,bool stem){
     float a=st.x*2.*pi;
     float b=(st.y-.5)*pi;
@@ -19,6 +30,7 @@ vec3 surface(vec2 st,bool stem){
     float rough=kind==54?.79:kind==34?.17:.059;
     return mix(p,gridPoint(st,stem),rough);
 }
+#endif
 void main(){
     int q=gl_VertexID/6;
     bool stem=q>=divs.x*divs.y;
