@@ -1,0 +1,38 @@
+#version 430
+layout(local_size_x=4, local_size_y=4, local_size_z=4) in;
+layout(rgba8, binding=0) uniform writeonly image3D dst;
+vec3 rand3(ivec3 v){
+    uvec3 a=uvec3(v);
+    a=a*1664525u+1013904223u;
+    a.x+=a.y*a.z; a.y+=a.z*a.x; a.z+=a.x*a.y;
+    a^=a>>16;
+    a.x+=a.y*a.z; a.y+=a.z*a.x; a.z+=a.x*a.y;
+    return vec3(a)/4294967296.;
+}
+float value(vec3 p, int n){
+    p*=float(n); ivec3 i=ivec3(floor(p)); vec3 u=fract(p);
+    u=u*u*(3.-2.*u);
+    vec4 v;
+    for(int j=0;j<4;j++){
+        ivec3 m=i+ivec3(0,j&1,j>>1);
+        v[j]=mix(rand3(m%n).x,rand3((m+ivec3(1,0,0))%n).x,u.x);
+    }
+    return mix(mix(v.x,v.y,u.y),mix(v.z,v.w,u.y),u.z);
+}
+float cells(vec3 p,int n){
+    p*=float(n);
+    ivec3 i=ivec3(floor(p)); vec3 u=fract(p); float d=10.;
+    for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+        ivec3 m=ivec3(x,y,z);
+        vec3 r=vec3(m)-u+.035+.93*rand3((i+m+n)%n);
+        d=min(dot(r,r),d);
+    }
+    return 1.-sqrt(d);
+}
+void main(){
+    vec3 p=(vec3(gl_GlobalInvocationID)+.5)/vec3(imageSize(dst));
+    float a=value(p,8), b=value(p,16), c=value(p,32), d=value(p,64), e=value(p,128);
+    float w=cells(p,8), v=cells(p,16), u=cells(p,32);
+    imageStore(dst,ivec3(gl_GlobalInvocationID),vec4(a,.49*a+.265*b+.14*c+.07*d+.035*e,
+        .58*w+.26*v+.12*u+.04*d,.53*b+.258*c+.135*d+.077*e));
+}
